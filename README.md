@@ -203,6 +203,7 @@ CLIだけでなく、Slack・Discord経由でも使える。`bun run gateway` �
 | **Slack** | Socket Mode (WebSocket) | 不要 | `SLACK_BOT_TOKEN` + `SLACK_APP_TOKEN` |
 | **Discord** | Gateway (WebSocket) | 不要 | `DISCORD_BOT_TOKEN` |
 | **LINE** | Webhook (HTTP) | 必要 | `LINE_CHANNEL_SECRET` + `LINE_CHANNEL_ACCESS_TOKEN` |
+| **Web API** | HTTP (REST) | 必要 | `PORT` + `API_BASIC_USER` + `API_BASIC_PASS` |
 | WhatsApp | Baileys (WebSocket) | 不要 | QRコードでログイン |
 
 設定された環境変数に応じて、対応するチャネルだけが起動する。複数チャネル同時稼働可能。
@@ -274,6 +275,50 @@ LINEはWebhook方式のため、外部からアクセス可能なURLが必要（
   - Google Cloud Run（min-instances=1）
   - 自前のVPS / VPC
   - **Vercel / Netlify は不可**（サーバーレスのため長寿命プロセスを維持できない）
+
+#### Web API
+
+任意のHTTPクライアントからエージェントに問い合わせできるREST API。ベーシック認証で保護。
+
+`.env` に設定:
+```bash
+PORT=8080
+API_BASIC_USER=dexter
+API_BASIC_PASS=your-secret-password
+```
+
+リクエスト例:
+```bash
+# ヘルスチェック
+curl http://localhost:8080/health
+
+# クエリ送信
+curl -X POST http://localhost:8080/api/query \
+  -u dexter:your-secret-password \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "ソニーの財務分析をして"}'
+
+# セッション��持（同じsessionIdで会話を継続）
+curl -X POST http://localhost:8080/api/query \
+  -u dexter:your-secret-password \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "競合と比較して", "sessionId": "前回のレスポンスのsessionId"}'
+```
+
+レスポンス:
+```json
+{
+  "answer": "エージェントの回答...",
+  "sessionId": "セッションID",
+  "durationMs": 12345
+}
+```
+
+Docker で起動:
+```bash
+docker build -t dexter-jp .
+docker run -p 8080:8080 --env-file .env dexter-jp
+```
 
 #### 起動
 

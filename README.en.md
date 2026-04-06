@@ -203,6 +203,7 @@ Use Dexter beyond the CLI — connect it to Slack, Discord, or LINE. Start with 
 | **Slack** | Socket Mode (WebSocket) | No | `SLACK_BOT_TOKEN` + `SLACK_APP_TOKEN` |
 | **Discord** | Gateway (WebSocket) | No | `DISCORD_BOT_TOKEN` |
 | **LINE** | Webhook (HTTP) | Yes | `LINE_CHANNEL_SECRET` + `LINE_CHANNEL_ACCESS_TOKEN` |
+| **Web API** | HTTP (REST) | Yes | `PORT` + `API_BASIC_USER` + `API_BASIC_PASS` |
 | WhatsApp | Baileys (WebSocket) | No | QR code login |
 
 Only channels with configured environment variables will start. Multiple channels can run simultaneously.
@@ -274,6 +275,50 @@ For the public webhook URL:
   - Google Cloud Run (min-instances=1)
   - Any VPS
   - **Vercel / Netlify won't work** (serverless — can't maintain long-lived processes)
+
+#### Web API
+
+A REST API that lets any HTTP client query the agent. Protected by Basic authentication.
+
+Add to `.env`:
+```bash
+PORT=8080
+API_BASIC_USER=dexter
+API_BASIC_PASS=your-secret-password
+```
+
+Usage:
+```bash
+# Health check
+curl http://localhost:8080/health
+
+# Send a query
+curl -X POST http://localhost:8080/api/query \
+  -u dexter:your-secret-password \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "Analyze Sony financials"}'
+
+# Continue a conversation (reuse sessionId)
+curl -X POST http://localhost:8080/api/query \
+  -u dexter:your-secret-password \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "Compare with competitors", "sessionId": "sessionId-from-previous-response"}'
+```
+
+Response:
+```json
+{
+  "answer": "Agent response...",
+  "sessionId": "session-id",
+  "durationMs": 12345
+}
+```
+
+Run with Docker:
+```bash
+docker build -t dexter-jp .
+docker run -p 8080:8080 --env-file .env dexter-jp
+```
 
 #### Start the Gateway
 
