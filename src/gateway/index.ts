@@ -126,21 +126,20 @@ async function run(): Promise<void> {
   const server = await startGateway();
   console.log('Dexter gateway running. Press Ctrl+C to stop.');
 
-  // Minimal HTTP health check for Cloud Run (requires a PORT listener)
+  // HTTP API server (health check + Web API)
   const port = process.env.PORT;
   if (port) {
     const { createServer } = await import('node:http');
-    const httpServer = createServer((req, res) => {
-      if (req.url === '/health') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ status: 'ok', gateway: 'running' }));
-      } else {
-        res.writeHead(404);
-        res.end();
-      }
+    const { createApiHandler } = await import('./api.js');
+    const basicUser = process.env.API_BASIC_USER;
+    const basicPass = process.env.API_BASIC_PASS;
+    const handler = createApiHandler({
+      basicUser: basicUser ?? '',
+      basicPass: basicPass ?? '',
     });
+    const httpServer = createServer(handler);
     httpServer.listen(parseInt(port, 10), () => {
-      console.log(`Health check server listening on port ${port}`);
+      console.log(`API server listening on port ${port}`);
     });
   }
 
