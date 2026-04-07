@@ -138,8 +138,10 @@ async function run(): Promise<void> {
       basicPass: basicPass ?? '',
     });
     const httpServer = createServer(handler);
+    const { getSetting } = await import('../utils/config.js');
+    const model = process.env.DEXTER_MODEL || getSetting('modelId', 'gpt-5.4') as string;
     httpServer.listen(parseInt(port, 10), () => {
-      console.log(`API server listening on port ${port}`);
+      console.log(`API server listening on port ${port} (model: ${model})`);
     });
   }
 

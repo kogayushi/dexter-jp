@@ -11,6 +11,7 @@ type ApiHandlerOptions = {
 type RequestHandler = (req: IncomingMessage, res: ServerResponse) => void;
 
 function json(res: ServerResponse, status: number, body: Record<string, unknown>): void {
+  console.log(`[API] ${status} ${JSON.stringify(body).slice(0, 200)}`);
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
 }
@@ -38,6 +39,7 @@ async function readBody(req: IncomingMessage, maxBytes: number): Promise<string>
 export function createApiHandler(opts: ApiHandlerOptions): RequestHandler {
   return (req, res) => {
     const { method, url } = req;
+    console.log(`[API] ${method} ${url}`);
 
     if (url === '/health') {
       json(res, 200, { status: 'ok', gateway: 'running' });
